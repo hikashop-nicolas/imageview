@@ -2,6 +2,20 @@
 // its own. Detects the locale from the browser preferred-languages list (base language,
 // first match), English fallback. Adding a language = add a dict to LOCALES; hosts may
 // force one via setLocale() or override individual strings via the viewer options.
+import nl from "./locales/nl";
+import sv from "./locales/sv";
+import nb from "./locales/nb";
+import da from "./locales/da";
+import uk from "./locales/uk";
+import cs from "./locales/cs";
+import sk from "./locales/sk";
+import bg from "./locales/bg";
+import sr from "./locales/sr";
+import hr from "./locales/hr";
+import he from "./locales/he";
+import ar from "./locales/ar";
+import fa from "./locales/fa";
+import zhTW from "./locales/zh-TW";
 
 export type Dict = Record<string, string>;
 
@@ -353,14 +367,14 @@ const tr: Dict = {
   exitFullscreen: "Tam ekrandan çık",
 };
 
-const LOCALES: Record<string, Dict> = { en, fr, ja, es, de, pt, ru, zh, it, pl, ko, tr };
+const LOCALES: Record<string, Dict> = { en, fr, ja, es, de, pt, ru, zh, it, pl, ko, tr, nl, sv, nb, da, uk, cs, sk, bg, sr, hr, he, ar, fa, "zh-TW": zhTW };
 
 let active: Dict = en;
 
 function detect(): Dict {
   const langs = typeof navigator !== "undefined" ? navigator.languages ?? [navigator.language] : [];
   for (const l of langs) {
-    const base = (l || "").toLowerCase().split("-")[0];
+    const base = localeOf((l || ""));
     if (LOCALES[base]) return LOCALES[base];
   }
   return en;
@@ -370,7 +384,7 @@ active = detect();
 
 // Force a locale (e.g. "fr"); unknown codes fall back to English.
 export function setLocale(code: string): void {
-  active = LOCALES[code] ?? en;
+  active = LOCALES[localeOf(code)] ?? en;
 }
 
 export function t(key: string): string {
@@ -380,4 +394,13 @@ export function t(key: string): string {
 // Build a translator that layers per-instance overrides on top of the active locale.
 export function translator(overrides?: Dict): (key: string) => string {
   return (key) => overrides?.[key] ?? t(key);
+}
+
+/** Dictionary code for a language tag: zh-TW/HK/MO/Hant is Traditional Chinese, no/nn Bokmål, iw Hebrew. */
+function localeOf(tag: string): string {
+  const parts = tag.toLowerCase().split("-");
+  const base = parts[0]!;
+  if (base === "zh" && parts.some((p) => p === "tw" || p === "hk" || p === "mo" || p === "hant")) return "zh-TW";
+  if (base === "no" || base === "nn") return "nb";
+  return base === "iw" ? "he" : base;
 }
