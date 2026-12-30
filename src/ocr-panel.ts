@@ -139,7 +139,13 @@ export function buildOcrPanel(
   // --- translation controls ---
   const tgtSel = document.createElement("select");
   for (const l of OCR_LANGS) tgtSel.add(new Option(l.label, l.common));
-  tgtSel.value = defaultTarget(commonForTess(langSel.value) ?? "en");
+  // Follows the language of the text until the reader picks one.
+  let targetPicked = false;
+  const suggestTarget = (): void => {
+    if (!targetPicked) tgtSel.value = defaultTarget(commonForTess(langSel.value) ?? "en");
+  };
+  suggestTarget();
+  tgtSel.addEventListener("change", () => (targetPicked = true));
   const tBtn = document.createElement("button");
   tBtn.className = "iv-card-btn";
   tBtn.type = "button";
@@ -278,6 +284,7 @@ export function buildOcrPanel(
           }
         }
       }
+      suggestTarget();
       const trimmed = result.trim();
       text.value = trimmed;
       updateTranslateAvail();
