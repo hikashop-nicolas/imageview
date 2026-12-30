@@ -11,5 +11,7 @@ export default defineConfig({
     globals: true,
     environment: "node",
     include: ["src/**/*.test.ts"],
+    // Its dist imports its modules without extensions, which node refuses.
+    server: { deps: { inline: ["localml"] } },
   },
 });

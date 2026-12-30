@@ -4,7 +4,12 @@ export interface OcrLang {
   common: string;
   label: string;
   tess: string;
-  franc: string;
+  /** Missing when franc does not know the language: it is then picked by hand. */
+  franc?: string;
+  /** So near a more spoken language that it is only detected for a reader whose browser asks for it. */
+  close?: boolean;
+  /** Recognized only: the default translation model writes nonsense in it. */
+  readOnly?: boolean;
 }
 
 export const OCR_LANGS: OcrLang[] = [
@@ -46,7 +51,39 @@ export const OCR_LANGS: OcrLang[] = [
   { common: "tr", label: "Türkçe", tess: "tur", franc: "tur" },
   { common: "uk", label: "Українська", tess: "ukr", franc: "ukr" },
   { common: "vi", label: "Tiếng Việt", tess: "vie", franc: "vie" },
+  { common: "af", label: "Afrikaans", tess: "afr", franc: "afr", close: true },
+  { common: "az", label: "Azərbaycanca", tess: "aze", franc: "azj", readOnly: true },
+  { common: "be", label: "Беларуская", tess: "bel", franc: "bel", readOnly: true },
+  { common: "bn", label: "বাংলা", tess: "ben", franc: "ben", readOnly: true },
+  { common: "bs", label: "Bosanski", tess: "bos", franc: "bos", close: true },
+  { common: "cy", label: "Cymraeg", tess: "cym", readOnly: true },
+  { common: "ga", label: "Gaeilge", tess: "gle", readOnly: true },
+  { common: "gl", label: "Galego", tess: "glg", franc: "glg", close: true },
+  { common: "gu", label: "ગુજરાતી", tess: "guj", franc: "guj", readOnly: true },
+  { common: "hy", label: "Հայերեն", tess: "hye", franc: "hye", readOnly: true },
+  { common: "is", label: "Íslenska", tess: "isl", readOnly: true },
+  { common: "ka", label: "ქართული", tess: "kat", franc: "kat", readOnly: true },
+  { common: "kk", label: "Қазақша", tess: "kaz", franc: "kaz", readOnly: true },
+  { common: "km", label: "ខ្មែរ", tess: "khm", franc: "khm", readOnly: true },
+  { common: "kn", label: "ಕನ್ನಡ", tess: "kan", franc: "kan", readOnly: true },
+  { common: "mk", label: "Македонски", tess: "mkd", franc: "mkd" },
+  { common: "ml", label: "മലയാളം", tess: "mal", franc: "mal", readOnly: true },
+  { common: "mn", label: "Монгол", tess: "mon", franc: "khk", readOnly: true },
+  { common: "mr", label: "मराठी", tess: "mar", franc: "mar", readOnly: true },
+  { common: "ms", label: "Bahasa Melayu", tess: "msa", franc: "zlm", close: true },
+  { common: "ne", label: "नेपाली", tess: "nep", franc: "npi", readOnly: true },
+  { common: "pa", label: "ਪੰਜਾਬੀ", tess: "pan", franc: "pan", readOnly: true },
+  { common: "sq", label: "Shqip", tess: "sqi", franc: "als" },
+  { common: "sw", label: "Kiswahili", tess: "swa", franc: "swh", readOnly: true },
+  { common: "ta", label: "தமிழ்", tess: "tam", franc: "tam", readOnly: true },
+  { common: "tl", label: "Filipino", tess: "fil", franc: "tgl", readOnly: true },
+  { common: "ur", label: "اردو", tess: "urd", franc: "urd" },
+  { common: "uz", label: "Oʻzbekcha", tess: "uzb", franc: "uzn", readOnly: true },
+  { common: "yi", label: "ייִדיש", tess: "yid", franc: "ydd", readOnly: true },
 ];
+
+/** The languages text can be translated from and to. */
+export const TRANSLATE_LANGS = OCR_LANGS.filter((l) => !l.readOnly);
 
 /** Traditional Chinese has recognition data of its own; the translation models take it as Chinese. */
 export const CHI_TRA = { common: "zh", label: "繁體中文", tess: "chi_tra" };
@@ -62,7 +99,7 @@ export function tessForTag(tag: string): string | undefined {
 /** The common code for a browser language tag; older and broader codes map to the one in the list. */
 export function commonForTag(tag: string): string {
   const base = tag.toLowerCase().split("-")[0]!;
-  return { no: "nb", nn: "nb", iw: "he", in: "id" }[base] ?? base;
+  return { no: "nb", nn: "nb", iw: "he", in: "id", fil: "tl", ji: "yi" }[base] ?? base;
 }
 
 /** The common code of a Tesseract language. */
@@ -76,13 +113,18 @@ export const commonForTess = (tess: string): string | undefined =>
  */
 export async function detectTessLang(text: string, readAs: string[]): Promise<string | null> {
   if (text.trim().length < 8) return null; // too little text to detect reliably
+  if (/[ðþ]/i.test(text)) return "isl";
   // Letters that only one of the Cyrillic languages has.
+  if (/ў/i.test(text)) return "bel";
+  if (/[әғқңұһ]/i.test(text)) return "kaz";
+  if (/[өү]/i.test(text)) return "mon";
   if (/[іїєґ]/i.test(text)) return "ukr";
-  if (/[ђћљњџј]/i.test(text)) return "srp";
+  if (/[ѓќѕ]/i.test(text)) return "mkd";
+  if (/[ђћ]/i.test(text)) return "srp";
   if (/[ыэё]/i.test(text)) return "rus";
   const { francAll } = await import("franc");
   const scores = new Map<string, number>();
-  for (const [code, score] of francAll(text, { only: OCR_LANGS.map((l) => l.franc) })) {
+  for (const [code, score] of francAll(text, { only: OCR_LANGS.filter((l) => !l.close || readAs.includes(l.tess)).flatMap((l) => l.franc ?? []) })) {
     let tess = OCR_LANGS.find((l) => l.franc === code)?.tess;
     // Tesseract's Serbian is Cyrillic: Serbian in Latin letters reads best as Croatian.
     if (tess === "srp" && !/[\u0400-\u04ff]/.test(text)) tess = "hrv";

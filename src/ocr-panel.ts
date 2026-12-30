@@ -2,7 +2,7 @@
 // (Tesseract.js, loaded on demand), with a language picker, a live progress line, the
 // recognized text in an editable box, and copy / new-document actions.
 
-import { CHI_TRA, commonForTag, commonForTess, detectTessLang, OCR_LANGS, tessForTag } from "./ocr-langs";
+import { CHI_TRA, commonForTag, commonForTess, detectTessLang, OCR_LANGS, tessForTag, TRANSLATE_LANGS } from "./ocr-langs";
 import type { OcrRun } from "localml/ocr";
 import type { TranslateRun } from "localml/translate";
 import { createRegionSelector, type Region } from "./region";
@@ -24,7 +24,7 @@ function defaultTarget(srcCommon: string): string {
   const langs = typeof navigator !== "undefined" ? navigator.languages ?? [navigator.language] : [];
   for (const l of langs) {
     const code = commonForTag(l || "");
-    if (OCR_LANGS.some((t) => t.common === code) && code !== srcCommon) return code;
+    if (TRANSLATE_LANGS.some((t) => t.common === code) && code !== srcCommon) return code;
   }
   return srcCommon === "en" ? "fr" : "en";
 }
@@ -138,7 +138,7 @@ export function buildOcrPanel(
 
   // --- translation controls ---
   const tgtSel = document.createElement("select");
-  for (const l of OCR_LANGS) tgtSel.add(new Option(l.label, l.common));
+  for (const l of TRANSLATE_LANGS) tgtSel.add(new Option(l.label, l.common));
   // Follows the language of the text until the reader picks one.
   let targetPicked = false;
   const suggestTarget = (): void => {
@@ -198,10 +198,10 @@ export function buildOcrPanel(
   });
   setOpen("ocr");
 
-  // The Translate page is only reachable once there is text; keep it in sync as OCR fills the
+  // The Translate page is only reachable once there is text in a language the model knows; keep it in sync as OCR fills the
   // box or the user edits it.
   const updateTranslateAvail = (): void => {
-    const has = !!text.value.trim();
+    const has = !!text.value.trim() && !OCR_LANGS.some((l) => l.tess === langSel.value && l.readOnly);
     transSec.head.disabled = !has;
     if (!has && transSec.sec.classList.contains("open")) setOpen("ocr");
   };
