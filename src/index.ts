@@ -12,4 +12,4 @@ export {
   type ExtractSource,
 } from "./viewer";
 export { detectCodes, type DetectedCode } from "./detect";
-export { setLocale, t, type Dict } from "./i18n";
+export { initLocale, setLocale, t, type Dict } from "./i18n";

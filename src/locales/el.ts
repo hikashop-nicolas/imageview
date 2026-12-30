@@ -1,0 +1,31 @@
+// Ελληνικά
+const el: Record<string, string> = {
+  cannotDisplay: "Το πρόγραμμα περιήγησής σας δεν μπόρεσε να εμφανίσει αυτήν την εικόνα.",
+  nothingToDisplay: "Δεν υπάρχει τίποτα για εμφάνιση.",
+  qrCode: "Κωδικός QR",
+  copy: "Αντιγραφή",
+  copied: "Αντιγράφηκε",
+  newDocument: "Νέο έγγραφο",
+  close: "Κλείσιμο",
+  extractText: "Εξαγωγή κειμένου (OCR)",
+  ocrLanguage: "Γλώσσα",
+  ocrLoading: "Φόρτωση μηχανής OCR…",
+  ocrRecognizing: "Αναγνώριση…",
+  ocrNoText: "Δεν βρέθηκε κείμενο.",
+  translate: "Μετάφραση",
+  translateTo: "Μετάφραση σε",
+  translating: "Μετάφραση…",
+  translateLoading: "Φόρτωση μοντέλου μετάφρασης…",
+  contact: "Επαφή",
+  addToContacts: "Προσθήκη στις επαφές",
+  email: "Email",
+  phone: "Τηλέφωνο",
+  website: "Ιστότοπος",
+  extractRegion: "Εξαγωγή κειμένου από επιλεγμένη περιοχή (σύρετε τις λαβές)",
+  ocrAuto: "Αυτόματος εντοπισμός",
+  zoom: "Ζουμ",
+  fullscreen: "Πλήρης οθόνη",
+  exitFullscreen: "Έξοδος από την πλήρη οθόνη",
+};
+
+export default el;

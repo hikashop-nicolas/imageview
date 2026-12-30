@@ -1,0 +1,31 @@
+// Finnish (Suomi)
+const fi: Record<string, string> = {
+  cannotDisplay: "Selaimesi ei pystynyt näyttämään kuvaa.",
+  nothingToDisplay: "Ei mitään näytettävää.",
+  qrCode: "QR-koodi",
+  copy: "Kopioi",
+  copied: "Kopioitu",
+  newDocument: "Uusi asiakirja",
+  close: "Sulje",
+  extractText: "Poimi teksti (OCR)",
+  ocrLanguage: "Kieli",
+  ocrLoading: "Ladataan tekstintunnistusta…",
+  ocrRecognizing: "Tunnistetaan…",
+  ocrNoText: "Tekstiä ei löytynyt.",
+  translate: "Käännä",
+  translateTo: "Käännä kielelle",
+  translating: "Käännetään…",
+  translateLoading: "Ladataan käännösmallia…",
+  contact: "Yhteystieto",
+  addToContacts: "Lisää yhteystietoihin",
+  email: "Sähköposti",
+  phone: "Puhelin",
+  website: "Verkkosivusto",
+  extractRegion: "Poimi teksti valitulta alueelta (vedä kahvoista)",
+  ocrAuto: "Automaattinen tunnistus",
+  zoom: "Zoomaus",
+  fullscreen: "Koko näyttö",
+  exitFullscreen: "Poistu koko näytön tilasta",
+};
+
+export default fi;

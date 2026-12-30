@@ -40,8 +40,7 @@ still toggles fit and 100%) and, when the host passes `onFullscreen`, a fullscre
 the fullscreen itself and tells the viewer with `setReadingMode(on)`, which leaves the picture, the zoom
 and the way out. `getBarEnd()` is the empty end of the bar, for a control the host owns.
 
-`setLocale(code)` forces a UI language (`en`, `fr`, `ja`, `es`, `de`, `pt`, `ru`, `zh`); by default the browser's
-preferred language is used, English fallback. Per-instance string overrides go through
+The interface comes in 32 languages; each language loads on demand, so `await initLocale()` (the browser's language) or `await setLocale(code)` before creating a viewer; until then the texts are English. Per-instance string overrides go through
 `options.i18n`.
 
 ## Develop

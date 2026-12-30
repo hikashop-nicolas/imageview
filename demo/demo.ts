@@ -1,4 +1,6 @@
-import { createImageViewer, type ImageViewerHandle } from "../src/index";
+import { initLocale, createImageViewer, type ImageViewerHandle } from "../src/index";
+
+await initLocale();
 
 const viewerEl = document.getElementById("viewer")!;
 const fileInput = document.getElementById("file") as HTMLInputElement;
