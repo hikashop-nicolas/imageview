@@ -1,12 +1,14 @@
 import { initLocale, createImageViewer, type ImageViewerHandle } from "../src/index";
 
-await initLocale();
+// Files can be picked while the language still loads, so opening waits for it, not the page.
+const language = initLocale();
 
 const viewerEl = document.getElementById("viewer")!;
 const fileInput = document.getElementById("file") as HTMLInputElement;
 let handle: ImageViewerHandle | null = null;
 
 async function open(file: File): Promise<void> {
+  await language;
   handle?.destroy();
   viewerEl.textContent = "";
   handle = createImageViewer(
@@ -18,6 +20,7 @@ async function open(file: File): Promise<void> {
 }
 
 async function openUrl(url: string): Promise<void> {
+  await language;
   const res = await fetch(url);
   const bytes = new Uint8Array(await res.arrayBuffer());
   handle?.destroy();
