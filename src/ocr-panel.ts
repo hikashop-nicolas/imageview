@@ -2,6 +2,7 @@
 // (Tesseract.js, loaded on demand), with a language picker, a live progress line, the
 // recognized text in an editable box, and copy / new-document actions.
 
+import { CHI_TRA, commonForTag, commonForTess, detectTessLang, OCR_LANGS, tessForTag } from "./ocr-langs";
 import type { OcrRun } from "localml/ocr";
 import type { TranslateRun } from "localml/translate";
 import { createRegionSelector, type Region } from "./region";
@@ -17,69 +18,13 @@ export interface OcrPanel {
   destroy(): void;
 }
 
-// Tesseract language codes offered in the picker.
-const OCR_LANGS: { code: string; label: string }[] = [
-  { code: "eng", label: "English" },
-  { code: "fra", label: "Français" },
-  { code: "deu", label: "Deutsch" },
-  { code: "spa", label: "Español" },
-  { code: "ita", label: "Italiano" },
-  { code: "por", label: "Português" },
-  { code: "nld", label: "Nederlands" },
-  { code: "rus", label: "Русский" },
-  { code: "jpn", label: "日本語" },
-  { code: "chi_sim", label: "中文" },
-  { code: "kor", label: "한국어" },
-  { code: "ara", label: "العربية" },
-];
-
-const BASE_TO_TESS: Record<string, string> = {
-  en: "eng", fr: "fra", de: "deu", es: "spa", it: "ita", pt: "por",
-  nl: "nld", ru: "rus", ja: "jpn", zh: "chi_sim", ko: "kor", ar: "ara",
-};
-
-// Map an OCR (Tesseract) language back to the common code the translation models use.
-const TESS_TO_COMMON: Record<string, string> = {
-  eng: "en", fra: "fr", deu: "de", spa: "es", ita: "it", por: "pt",
-  nld: "nl", rus: "ru", jpn: "ja", chi_sim: "zh", kor: "ko", ara: "ar",
-};
-
-// Map franc's ISO 639-3 code to a supported Tesseract language (mostly identity; Mandarin
-// "cmn" -> chi_sim). Used to auto-detect the OCR language from a first recognition pass.
-const FRANC_TO_TESS: Record<string, string> = {
-  eng: "eng", fra: "fra", deu: "deu", spa: "spa", ita: "ita", por: "por",
-  nld: "nld", rus: "rus", jpn: "jpn", cmn: "chi_sim", kor: "kor", ara: "ara",
-};
-
-async function detectTessLang(text: string): Promise<string | null> {
-  if (text.trim().length < 8) return null; // too little text to detect reliably
-  const { franc } = await import("franc-min");
-  return FRANC_TO_TESS[franc(text)] ?? null;
-}
-
-// Target languages offered for translation (common codes, matching localml/translate).
-const TRANSLATE_TARGETS: { code: string; label: string }[] = [
-  { code: "en", label: "English" },
-  { code: "fr", label: "Français" },
-  { code: "de", label: "Deutsch" },
-  { code: "es", label: "Español" },
-  { code: "it", label: "Italiano" },
-  { code: "pt", label: "Português" },
-  { code: "nl", label: "Nederlands" },
-  { code: "ru", label: "Русский" },
-  { code: "ja", label: "日本語" },
-  { code: "zh", label: "中文" },
-  { code: "ko", label: "한국어" },
-  { code: "ar", label: "العربية" },
-];
-
 // Default translation target: the browser's language if it differs from the source, else English
 // (or French when the source is already English).
 function defaultTarget(srcCommon: string): string {
   const langs = typeof navigator !== "undefined" ? navigator.languages ?? [navigator.language] : [];
   for (const l of langs) {
-    const base = (l || "").toLowerCase().split("-")[0];
-    if (TRANSLATE_TARGETS.some((t) => t.code === base) && base !== srcCommon) return base;
+    const code = commonForTag(l || "");
+    if (OCR_LANGS.some((t) => t.common === code) && code !== srcCommon) return code;
   }
   return srcCommon === "en" ? "fr" : "en";
 }
@@ -100,13 +45,11 @@ function cropToCanvas(img: HTMLImageElement, r: Region): HTMLCanvasElement | HTM
   return canvas;
 }
 
-function defaultLang(): string {
+/** The recognition languages of the browser's languages, in order; English when it has none. */
+function readerLangs(): string[] {
   const langs = typeof navigator !== "undefined" ? navigator.languages ?? [navigator.language] : [];
-  for (const l of langs) {
-    const t = BASE_TO_TESS[(l || "").toLowerCase().split("-")[0]];
-    if (t) return t;
-  }
-  return "eng";
+  const known = langs.map((l) => tessForTag(l || "")).filter((t) => t !== undefined);
+  return known.length ? known : ["eng"];
 }
 
 function labelSpan(text: string): HTMLElement {
@@ -163,7 +106,7 @@ export function buildOcrPanel(
   const langSel = document.createElement("select");
   langSel.setAttribute("aria-label", tr("ocrLanguage"));
   langSel.add(new Option(tr("ocrAuto"), "auto"));
-  for (const l of OCR_LANGS) langSel.add(new Option(l.label, l.code));
+  for (const l of [...OCR_LANGS, CHI_TRA]) langSel.add(new Option(l.label, l.tess));
   langSel.value = "auto"; // auto-detect by default
 
   const prog = document.createElement("div");
@@ -195,8 +138,8 @@ export function buildOcrPanel(
 
   // --- translation controls ---
   const tgtSel = document.createElement("select");
-  for (const l of TRANSLATE_TARGETS) tgtSel.add(new Option(l.label, l.code));
-  tgtSel.value = defaultTarget(TESS_TO_COMMON[langSel.value] ?? "en");
+  for (const l of OCR_LANGS) tgtSel.add(new Option(l.label, l.common));
+  tgtSel.value = defaultTarget(commonForTess(langSel.value) ?? "en");
   const tBtn = document.createElement("button");
   tBtn.className = "iv-card-btn";
   tBtn.type = "button";
@@ -278,7 +221,7 @@ export function buildOcrPanel(
     const { runTranslate, DEFAULT_TRANSLATE_MODEL } = await import("localml/translate");
     if (disposed) return;
     const lines = source.split("\n");
-    const srcCommon = TESS_TO_COMMON[langSel.value] ?? "en";
+    const srcCommon = commonForTess(langSel.value) ?? "en";
     tRun = runTranslate(
       lines,
       { model: DEFAULT_TRANSLATE_MODEL, srcLang: srcCommon, tgtLang: tgtSel.value },
@@ -320,13 +263,13 @@ export function buildOcrPanel(
     };
     try {
       const auto = langSel.value === "auto";
-      const firstLang = auto ? defaultLang() : langSel.value;
+      const firstLang = auto ? readerLangs()[0]! : langSel.value;
       let result = await pass(firstLang);
       if (disposed) return;
       if (auto) {
         // Detect the language from the first pass; reflect it in the picker and, if it differs,
         // recognize once more in the detected language for a better read.
-        const detected = await detectTessLang(result);
+        const detected = await detectTessLang(result, readerLangs());
         if (detected) {
           langSel.value = detected;
           if (detected !== firstLang) {
